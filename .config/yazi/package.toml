@@ -3,6 +3,11 @@ use = "Shallow-Seek/djvu-view"
 rev = "f218aa6"
 hash = "522db0412d7839c8c343f9c733713d24"
 
+[[plugin.deps]]
+use = "KKV9/compress"
+rev = "80e5268"
+hash = "868db729374b97871bc30b96d0e9061f"
+
 [[flavor.deps]]
 use = "yazi-rs/flavors:catppuccin-macchiato"
 rev = "0f9204b"
