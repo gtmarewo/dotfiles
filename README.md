@@ -125,8 +125,10 @@ export NOW=$(date "+%Y%m%d%H%M")
 git clone https://github.com/gtmarewo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 stow .
+git config --global alias.acp '!f() { git add -A && git commit -m "$1" && git push; }; f'
+
 ```
 
 ## Authors
 
-Gerald Marewo <gtmarewo@gmail.com>
+Gerqald Marewo <gtmarewo@gmail.com>
