@@ -114,6 +114,7 @@ brew install htop ncdu kew btop
 
 ## Configuration
 
+### stow et. al.
 ```
 export NOW=$(date "+%Y%m%d%H%M")
 [[ -f ~/.zshrc ]] && mv -v ~/.zshrc ~/.zshrc.$NOW
