@@ -128,9 +128,7 @@ cd ~/dotfiles
 stow .
 git config --global alias.acp '!f() { git add -A && git commit -m "$1" && git push; }; f'
 ```
-```
-
 
 ## Authors
 
-Gerqald Marewo <gtmarewo@gmail.com>
+Gerald Marewo <gtmarewo@gmail.com>
