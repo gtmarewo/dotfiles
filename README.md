@@ -125,6 +125,8 @@ export NOW=$(date "+%Y%m%d%H%M")
 git clone https://github.com/gtmarewo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 stow .
+```
+```
 
 ### add alias for 'add, commit, push' to global .gitconfig file
 ```
