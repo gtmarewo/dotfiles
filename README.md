@@ -114,7 +114,7 @@ brew install htop ncdu kew btop
 
 ## Configuration
 
-### stow, 'add,commit,push' git alias
+### stow
 ```
 export NOW=$(date "+%Y%m%d%H%M")
 [[ -f ~/.zshrc ]] && mv -v ~/.zshrc ~/.zshrc.$NOW
@@ -128,7 +128,7 @@ cd ~/dotfiles
 stow .
 ```
 
-### git alias
+### git alias for 'add,commit,push'
 ```
 git config --global alias.acp '!f() { git add -A && git commit -m "$1" && git push; }; f'
 ```
