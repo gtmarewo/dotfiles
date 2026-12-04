@@ -128,7 +128,7 @@ cd ~/dotfiles
 stow .
 ```
 
-### add alias acp for 'add,commit,push' to global .gitconfig. usage: git acp "commit message".
+### add alias acp for 'add,commit,push' to global .gitconfig. usage: git acp "message".
 ```
 git config --global alias.acp '!f() { git add -A && git commit -m "$1" && git push; }; f'
 ```
