@@ -13,7 +13,8 @@ I find the following command line tools indespensible.
     * a history mechanism.
   * zsh is the default shell on macOS.
   * While BASH is the default shell on many Linux distros, zsh usually comes pre-installed. 
-  * zsh can do much more with the help of _plugins_, e.g `zsh-vi-mode` for editing the command line using the powerful text-based tex editor `vim`.
+  * zsh can do much more with the help of _plugins_, 
+    * e.g `zsh-vi-mode` for editing the command line using the powerful text-based tex editor `vim`.
 * _brew_ is dubbed the _missing package manager_ for macOS.
 * _starship_ is a minimal, fast and highly customisable command prompt for any shell such as zsh.
 * _neovim_ is a text editor based on _vim_.
