@@ -260,19 +260,24 @@ end
 
 --- @async
 --- @param bufnr integer
-local function update(bufnr)
+local function update_diff(bufnr)
   local bcache = cache[bufnr]
-  if not bcache then
-    return
-  end
-
-  manager.update(bufnr)
-  if not bcache:schedule() then
+  if not bcache or not bcache:schedule() then
     return
   end
   if vim.wo.diff or require('gitsigns.unified').is_active(bufnr) then
     require('gitsigns.actions.diffthis').update(bufnr)
   end
+end
+
+--- @async
+--- @param bufnr integer
+local function update(bufnr)
+  if not cache[bufnr] then
+    return
+  end
+  manager.update(bufnr)
+  update_diff(bufnr)
 end
 
 --- @param params Gitsigns.CmdParams
@@ -310,41 +315,35 @@ function M.stage_hunk(range, opts, callback)
     return
   end
 
-  if not util.Path.exists(bcache.file) then
-    print('Error: Cannot stage lines. Please add the file to the working tree.')
-    return
-  end
-
   async_run(callback, function()
-    bcache.git_obj:lock(function()
-      local hunk = bcache:get_hunk(range, opts.greedy ~= false, false)
+    local tick = api.nvim_buf_get_changedtick(bufnr)
+    local hunk, prepare_err = bcache:get_hunk(range, opts.greedy ~= false, false)
+    local invert = hunk == nil
+    if invert and not prepare_err then
+      hunk, prepare_err = bcache:get_hunk(range, opts.greedy ~= false, true)
+    end
+    if prepare_err then
+      message.error('%s. Retry staging.', prepare_err)
+      return
+    end
 
-      local invert = false
-      if not hunk then
-        invert = true
-        hunk = bcache:get_hunk(range, opts.greedy ~= false, true)
-      end
+    if not hunk then
+      api.nvim_echo({ { 'No hunk to stage', 'WarningMsg' } }, false, {})
+      return
+    end
 
-      if not hunk then
-        api.nvim_echo({ { 'No hunk to stage', 'WarningMsg' } }, false, {})
-        return
-      end
+    -- Hunk preparation can yield and then read buffer lines again.
+    if not api.nvim_buf_is_valid(bufnr) or api.nvim_buf_get_changedtick(bufnr) ~= tick then
+      message.error('Buffer changed while preparing hunks; retry staging')
+      return
+    end
 
-      local err = bcache.git_obj:stage_hunks({ hunk }, invert)
-      if err then
-        message.error(err)
-        return
-      end
-
-      if bcache.compare_text then
-        bcache.compare_text = Hunks.apply_to_text(bcache.compare_text, hunk, invert)
-      end
-
-      table.insert(bcache.staged_diffs, hunk)
-    end)
-
-    bcache:invalidate()
-    update(bufnr)
+    local err = manager.stage_hunks(bcache, { hunk }, invert)
+    if err then
+      message.error('%s', err)
+      return
+    end
+    update_diff(bufnr)
   end)
 end
 
@@ -357,7 +356,8 @@ C_meta.stage_hunk = { generated_completion = false }
 
 --- @param bufnr integer
 --- @param hunk Gitsigns.Hunk.Hunk
-local function reset_hunk(bufnr, hunk)
+--- @param fileformat 'unix'|'dos' Line endings in the comparison text.
+local function reset_hunk(bufnr, hunk, fileformat)
   local lstart, lend --- @type integer, integer
   if hunk.type == 'delete' then
     lstart = hunk.added.start
@@ -373,7 +373,11 @@ local function reset_hunk(bufnr, hunk)
     vim.bo[bufnr].fixendofline = no_eol
   end
 
-  util.set_lines(bufnr, lstart, lend, hunk.removed.lines)
+  local lines = hunk.removed.lines
+  if fileformat == 'dos' then
+    lines = util.strip_cr(lines, hunk.removed.no_nl_at_eof)
+  end
+  api.nvim_buf_set_lines(bufnr, lstart, lend, false, lines)
 end
 
 --- Reset the lines of the hunk at the cursor position, or all
@@ -406,7 +410,7 @@ function M.reset_hunk(range, opts, callback)
       return
     end
 
-    reset_hunk(bufnr, hunk)
+    reset_hunk(bufnr, hunk, bcache:compare_fileformat())
   end)
 end
 
@@ -431,8 +435,10 @@ function M.reset_buffer()
     return
   end
 
+  -- Restoring a hunk can change buffer text detection; the stored text stays the same.
+  local fileformat = bcache:compare_fileformat()
   for i = #hunks, 1, -1 do
-    reset_hunk(bufnr, hunks[i] --[[@as Gitsigns.Hunk.Hunk]])
+    reset_hunk(bufnr, hunks[i] --[[@as Gitsigns.Hunk.Hunk]], fileformat)
   end
 end
 
@@ -455,17 +461,23 @@ function M.undo_stage_hunk(callback)
     end
 
     bcache.git_obj:lock(function()
-      local hunk = table.remove(bcache.staged_diffs)
+      local hunk = bcache.staged_diffs[#bcache.staged_diffs]
       if not hunk then
         print('No hunks to undo')
         return
       end
 
-      local err = bcache.git_obj:stage_hunks({ hunk }, true)
-      if err then
-        message.error(err)
+      if bcache.compare_filter or bcache.compare_filter_head then
+        message.error('Unstaging hunks is not supported for files with Git filters')
         return
       end
+
+      local err = bcache.git_obj:stage_hunks({ hunk }, true)
+      if err then
+        message.error('%s', err)
+        return
+      end
+      table.remove(bcache.staged_diffs)
     end)
 
     bcache:invalidate(true)
@@ -487,35 +499,25 @@ function M.stage_buffer(callback)
       return
     end
 
-    bcache.git_obj:lock(function()
-      -- Only process files with existing hunks
-      local hunks = bcache.hunks
-      if not hunks or #hunks == 0 then
-        print('No unstaged changes in file to stage')
-        return
-      end
+    local ready, err = bcache:wait_for_hunks()
+    if not ready then
+      message.error('%s', assert(err))
+      return
+    end
 
-      if not util.Path.exists(bcache.git_obj.file) then
-        print('Error: Cannot stage file. Please add it to the working tree.')
-        return
-      end
+    local hunks = bcache.hunks
+    if not hunks or #hunks == 0 then
+      print('No unstaged changes in file to stage')
+      return
+    end
 
-      local err = bcache.git_obj:stage_hunks(hunks)
-      if err then
-        message.error(err)
-        return
-      end
+    err = manager.stage_hunks(bcache, hunks)
 
-      for _, hunk in ipairs(hunks) do
-        if bcache.compare_text then
-          bcache.compare_text = Hunks.apply_to_text(bcache.compare_text, hunk)
-        end
-        table.insert(bcache.staged_diffs, hunk)
-      end
-    end)
-
-    bcache:invalidate()
-    update(bufnr)
+    if err then
+      message.error('%s', err)
+      return
+    end
+    update_diff(bufnr)
   end)
 end
 
@@ -560,11 +562,10 @@ end
 --- - {async}
 ---
 --- @param direction ('first'|'last'|'next'|'prev')
---- @param opts Gitsigns.NavOpts? Configuration options.
+--- @param opts Partial<Gitsigns.NavOpts>? Configuration options.
 --- @param callback? fun(err?: string)
 function M.nav_hunk(direction, opts, callback)
   async_run(callback, function()
-    --- @cast opts Gitsigns.NavOpts?
     require('gitsigns.actions.nav').nav_hunk(direction, opts)
   end)
 end
@@ -583,7 +584,7 @@ end
 ---
 --- Attributes:
 --- - {async}
---- @param opts Gitsigns.NavOpts? Configuration options.
+--- @param opts Partial<Gitsigns.NavOpts>? Configuration options.
 --- @param callback? fun(err?: string)
 function M.next_hunk(opts, callback)
   async_run(callback, function()
@@ -605,7 +606,7 @@ end
 ---
 --- Attributes:
 --- - {async}
---- @param opts Gitsigns.NavOpts? Configuration options.
+--- @param opts Partial<Gitsigns.NavOpts>? Configuration options.
 --- @param callback? fun(err?: string)
 function M.prev_hunk(opts, callback)
   async_run(callback, function()
@@ -685,15 +686,23 @@ M.get_hunks = function(bufnr)
   if (bufnr or 0) == 0 then
     bufnr = current_buf()
   end
-  if not cache[bufnr] then
+  local bcache = cache[bufnr]
+  if not bcache then
     return
   end
   local ret = {} --- @type Gitsigns.Hunk.Hunk_Public[]
+  if not bcache.hunks or #bcache.hunks == 0 then
+    return ret
+  end
+
+  local removed_fileformat = bcache:compare_fileformat()
+  local _, added_fileformat = bcache:buffer_lines()
+
   -- TODO(lewis6991): allow this to accept a greedy option
-  for _, h in ipairs(cache[bufnr].hunks or {}) do
+  for _, h in ipairs(bcache.hunks) do
     ret[#ret + 1] = {
       head = h.head,
-      lines = Hunks.patch_lines(h, vim.bo[bufnr].fileformat),
+      lines = Hunks.patch_lines(h, removed_fileformat, added_fileformat),
       type = h.type,
       added = h.added,
       removed = h.removed,
@@ -1030,28 +1039,40 @@ C_meta.show = { raw_args = true }
 --- Click or press `<CR>` on an entry to open it or toggle its directory fold.
 --- Newly loaded files open at their first change. Already loaded
 --- buffers keep their cursor position using Neovim's normal buffer behaviour.
---- Reviewed buffers stay loaded until the panel closes. Cleanup preserves
---- buffers that were already loaded, modified, or open in other windows.
+--- Working-tree and revision buffers stay loaded until the panel closes.
+--- Cleanup preserves buffers that were already loaded, modified, or open in
+--- other windows.
 --- From the panel or a file window, `]f` / `[f` open the next / previous file
 --- while keeping focus in the current window. A count skips files; navigation
 --- stops at either end.
 ---
---- Working-tree comparisons list each file once. The two status columns show
+--- The Unstaged section compares the working tree with the index. The Staged
+--- section lists index changes relative to HEAD. Opening a staged row compares
+--- HEAD with the working file and shows its usual staged signs. A file appears
+--- in both sections when it has both kinds of changes. Untracked files are
+--- marked `?` under Unstaged.
+---
+--- With an explicit working-tree base, each file appears once. Columns show
 --- index changes (relative to HEAD) and working-tree changes (relative to the
 --- index). A blank means unchanged and `?` means untracked. For example,
 --- `M ` is staged, ` M` is unstaged, and `MM` has both kinds of changes.
 --- Fully staged filenames use [[hl-GitSignsDiffStaged]].
+---
 --- Press `s` to stage a file, `u` to unstage it, or `<Space>` to toggle
---- staging. This stages remaining working-tree changes; otherwise it
---- unstages the file. On a directory, these keys act on all listed files
---- beneath it, including nested directories.
+--- staging. Stage from Unstaged and unstage from Staged. With an explicit
+--- working-tree base, `<Space>` stages remaining working-tree changes or
+--- unstages a fully staged file.
+--- On a directory, these keys act on all listed files beneath it, including
+--- nested directories.
 --- These actions operate on saved files and leave unsaved buffer edits intact.
 --- Staging or unstaging from the panel or a file buffer refreshes the tree
---- and keeps the displayed file.
+--- and keeps the displayed file while it still has changes.
 --- The file list, status columns and diffstats reflect saved files and
 --- refresh on write. Unsaved edits appear in the file pane.
+--- With [[gitsigns-config-watch_gitdir]] enabled, Git index changes also refresh
+--- the panel.
 ---
---- Regular working-tree files are editable; revision buffers are read-only.
+--- Regular working-tree files are editable. Index snapshots and revision buffers are read-only.
 --- See [[diff-mode]] for diff navigation.
 ---
 --- Press `gu` in the file panel to toggle a unified view, showing
@@ -1271,6 +1292,7 @@ function M.refresh(callback)
   require('gitsigns.current_line_blame').refresh()
   async_run(callback, function()
     for k, v in pairs(cache) do
+      v.git_obj:refresh()
       v:invalidate(true)
       manager.update(k)
     end

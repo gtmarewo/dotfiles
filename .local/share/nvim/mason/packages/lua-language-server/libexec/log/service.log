@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 [12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:71]: Lua Lsp startup, root: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
 [12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:72]: ROOT:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
 [12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:73]: LOGPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log
@@ -5,6 +6,15 @@
 [12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:75]: VERSION:	3.18.2-dev
 [12:42:45.205][info] [#0:script/proto/proto.lua:260]: Listen Mode: stdio
 [12:42:45.205][info] [#0:script/service/service.lua:145]: 
+=======
+[11:12:45.601][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:71]: Lua Lsp startup, root: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
+[11:12:45.601][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:72]: ROOT:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
+[11:12:45.601][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:73]: LOGPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log
+[11:12:45.601][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:74]: METAPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/meta
+[11:12:45.601][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:75]: VERSION:	3.18.2-dev
+[11:12:45.626][info] [#0:script/proto/proto.lua:260]: Listen Mode: stdio
+[11:12:45.626][info] [#0:script/service/service.lua:145]: 
+>>>>>>> 92a70592eb15f4ac5d0207528b86a7e6600641f8
 ========= Medical Examination Report =========
     --------------- Memory ---------------
         Total: 1.927 MB
@@ -26,7 +36,11 @@
         Holdon:   0
         Waiting:  0
 ==============================================
+<<<<<<< HEAD
 [12:42:45.215][info] [#0:script/client.lua:657]: Client init	{
+=======
+[11:12:45.631][info] [#0:script/client.lua:657]: Client init	{
+>>>>>>> 92a70592eb15f4ac5d0207528b86a7e6600641f8
   capabilities = {
     general = {
       positionEncodings = { "utf-8", "utf-16", "utf-32" }
@@ -273,7 +287,11 @@
     name = "Neovim",
     version = "0.12.6"
   },
+<<<<<<< HEAD
   processId = 21384,
+=======
+  processId = 30260,
+>>>>>>> 92a70592eb15f4ac5d0207528b86a7e6600641f8
   rootPath = "/home/gerald/dotfiles/.config/nvim",
   rootUri = "file:///home/gerald/dotfiles/.config/nvim",
   trace = "off",
@@ -283,7 +301,14 @@
       uri = "file:///home/gerald/dotfiles/.config/nvim"
     } }
 }
+<<<<<<< HEAD
 [12:42:45.215][info] [#0:script/language.lua:137]: VSC language: nil
 [12:42:45.215][info] [#0:script/language.lua:138]: LS  language: en-us
 [12:42:45.215][info] [#0:script/workspace/workspace.lua:38]: Workspace init root: 	file:///home/gerald/dotfiles/.config/nvim
 [12:42:45.215][info] [#0:script/workspace/workspace.lua:42]: Log path: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log/file_home_gerald_dotfiles_.config_nvim.log
+=======
+[11:12:45.631][info] [#0:script/language.lua:137]: VSC language: nil
+[11:12:45.631][info] [#0:script/language.lua:138]: LS  language: en-us
+[11:12:45.631][info] [#0:script/workspace/workspace.lua:38]: Workspace init root: 	file:///home/gerald/dotfiles/.config/nvim
+[11:12:45.631][info] [#0:script/workspace/workspace.lua:42]: Log path: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log/file_home_gerald_dotfiles_.config_nvim.log
+>>>>>>> 92a70592eb15f4ac5d0207528b86a7e6600641f8

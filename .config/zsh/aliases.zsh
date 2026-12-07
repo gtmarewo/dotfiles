@@ -7,6 +7,7 @@ alias ci='git commit'
 alias pl='git pull'
 alias ph='git push'
 alias bc='git branch'
+alias sy='git acp'
 
 alias bat='bat --color=always --plain'
 alias cat='bat'

@@ -91,6 +91,136 @@ describe('blame', function()
     helpers.setup_path()
   end)
 
+  it('displays a literal % in the blame window title', function()
+    setup_gitsigns(test_config)
+    setup_test_repo()
+    helpers.api.nvim_set_current_dir(scratch)
+    local name = 'report%l.txt'
+    local file = scratch .. '/' .. name
+    write_to_file(file, { 'one' })
+    git('add', file)
+    git('commit', '-m', 'Add report')
+    edit(file)
+    wait_for_attach()
+
+    exec_lua(function()
+      vim.wo.winbar = 'Source'
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'gitsigns-blame',
+        callback = function()
+          vim.wo.winbar = ''
+        end,
+      })
+    end)
+    open_blame_panel()
+
+    eq(
+      name,
+      exec_lua(function()
+        return vim.api.nvim_eval_statusline(vim.wo.winbar, { use_winbar = true }).str
+      end)
+    )
+  end)
+
+  it('stops blame when comparison loading times out and recovers when it completes', function()
+    setup_gitsigns(test_config)
+    setup_test_repo({ test_file_text = { 'one', 'two' } })
+    edit(test_file)
+    wait_for_attach()
+
+    exec_lua(function()
+      local bcache = assert(require('gitsigns.cache').cache[vim.api.nvim_get_current_buf()])
+      local get_compare_text = bcache.git_obj.get_compare_text
+
+      -- Hold one comparison read until the test releases it.
+      bcache.git_obj.get_compare_text = function(self, ...)
+        self.get_compare_text = get_compare_text
+        require('gitsigns.async').await(1, function(cb)
+          _G.complete_comparison = cb
+        end)
+        return get_compare_text(self, ...)
+      end
+
+      _G.blame_messages = {}
+      vim.notify = function(msg)
+        table.insert(_G.blame_messages, msg)
+      end
+    end)
+
+    helpers.api.nvim_command('Gitsigns refresh')
+    expectf(function()
+      eq(true, exec_lua('return _G.complete_comparison ~= nil'))
+    end)
+
+    helpers.api.nvim_command('Gitsigns blame')
+    expectf(function()
+      eq({ 'Timed out waiting for hunks' }, exec_lua('return _G.blame_messages'))
+    end)
+    eq(false, exec_lua("return vim.bo.filetype == 'gitsigns-blame'"))
+
+    exec_lua('_G.complete_comparison()')
+    check({ signs = {} })
+    open_blame_panel()
+  end)
+
+  it('stops blame if the buffer is detached while waiting for hunks', function()
+    setup_gitsigns(test_config)
+    setup_test_repo({ test_file_text = { 'one', 'two' } })
+    edit(test_file)
+    wait_for_attach()
+
+    local result = exec_lua(function()
+      local bcache = assert(require('gitsigns.cache').cache[vim.api.nvim_get_current_buf()])
+
+      -- Discard hunks so blame must wait, then detach with the request pending.
+      bcache:invalidate()
+
+      local request = require('gitsigns.async').run(function()
+        return bcache:get_blame(1)
+      end)
+      require('gitsigns').detach()
+
+      local info, err = request:wait(5000)
+      return { available = info ~= nil, err = err }
+    end)
+
+    eq({ available = false, err = 'Buffer is no longer attached' }, result)
+  end)
+
+  it('clears automatic blame quietly when the cache cannot provide blame', function()
+    setup_gitsigns(vim.tbl_deep_extend('force', test_config, {
+      current_line_blame = true,
+      current_line_blame_opts = { delay = 1 },
+    }))
+    setup_test_repo({ test_file_text = { 'one', 'two' } })
+    edit(test_file)
+    wait_for_attach()
+    expectf(function()
+      eq(true, exec_lua('return vim.b.gitsigns_blame_line_dict ~= nil'))
+    end)
+
+    exec_lua(function()
+      _G.blame_requests = 0
+      _G.blame_messages = {}
+      vim.notify = function(msg)
+        table.insert(_G.blame_messages, msg)
+      end
+
+      local bcache = assert(require('gitsigns.cache').cache[vim.api.nvim_get_current_buf()])
+      bcache.get_blame = function()
+        _G.blame_requests = _G.blame_requests + 1
+        return nil, 'Blame is unavailable'
+      end
+      require('gitsigns.current_line_blame').update(bcache.bufnr)
+    end)
+    expectf(function()
+      eq(true, exec_lua('return _G.blame_requests > 0'))
+    end)
+
+    eq(true, exec_lua('return vim.b.gitsigns_blame_line_dict == nil'))
+    eq({}, exec_lua('return _G.blame_messages'))
+  end)
+
   it('keeps cursor line on reblame', function()
     setup_gitsigns(test_config)
     setup_test_repo({
@@ -120,6 +250,66 @@ describe('blame', function()
 
     eq({ 3, 0 }, helpers.api.nvim_win_get_cursor(0))
     eq('gitsigns-blame', exec_lua('return vim.bo.filetype'))
+  end)
+
+  --- @param file string
+  --- @return string[]
+  local function reblame_first_line(file)
+    setup_gitsigns(test_config)
+    edit(file)
+    wait_for_attach()
+
+    local source_win = helpers.api.nvim_get_current_win()
+    open_blame_panel()
+    local blame_buf = helpers.api.nvim_get_current_buf()
+
+    feed('gg')
+    feed('r')
+
+    expectf(function()
+      local reopened = exec_lua(function(previous_buf)
+        return vim.bo.filetype == 'gitsigns-blame'
+          and vim.api.nvim_get_current_buf() ~= previous_buf
+      end, blame_buf)
+      eq(true, reopened, 'blame panel did not reopen')
+    end)
+
+    local source_buf = helpers.api.nvim_win_get_buf(source_win)
+    return helpers.api.nvim_buf_get_lines(source_buf, 0, -1, false)
+  end
+
+  it('reblames a commit before a rename and later rewrite', function()
+    local original_lines = { 'first line', 'second line' }
+    setup_test_repo({ test_file_text = original_lines })
+
+    local renamed_file = scratch .. '/renamed.txt'
+    git('mv', test_file, renamed_file)
+    git('commit', '-m', 'rename file')
+
+    -- Keep the first line for blame, but rewrite enough that the index diff
+    -- sees an addition and a deletion.
+    write_to_file(renamed_file, { 'first line', 'replacement content', 'another new line' })
+    git('add', renamed_file)
+    git('commit', '-m', 'rewrite renamed file')
+
+    eq(original_lines, reblame_first_line(renamed_file))
+  end)
+
+  it('reblames the original file when the destination name was used before', function()
+    helpers.git_init_scratch()
+    local original_lines = { 'first line', 'second line' }
+    local renamed_file = scratch .. '/renamed.txt'
+    write_to_file(test_file, original_lines)
+    write_to_file(renamed_file, { 'unrelated file' })
+    git('add', test_file, renamed_file)
+    git('commit', '-m', 'add both files')
+
+    git('rm', renamed_file)
+    git('commit', '-m', 'delete unrelated file')
+    git('mv', test_file, renamed_file)
+    git('commit', '-m', 'rename file')
+
+    eq(original_lines, reblame_first_line(renamed_file))
   end)
 
   it('renders the default side-panel layout', function()

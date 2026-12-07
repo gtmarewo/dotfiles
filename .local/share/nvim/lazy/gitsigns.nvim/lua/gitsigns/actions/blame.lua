@@ -279,7 +279,8 @@ end
 local function reblame(opts, blame, win, revision, parent)
   local blm_win = api.nvim_get_current_win()
   local lnum = api.nvim_win_get_cursor(blm_win)[1]
-  local sha = assert(blame[lnum]).commit.sha
+  local info = assert(blame[lnum])
+  local sha = info.commit.sha
   if parent then
     sha = sha .. '^'
   end
@@ -290,7 +291,10 @@ local function reblame(opts, blame, win, revision, parent)
   vim.cmd.quit()
   api.nvim_set_current_win(win)
 
-  local did_attach = require('gitsigns.actions.diffthis').show(sha)
+  local did_attach = require('gitsigns.actions.diffthis').show(sha, {
+    -- Git reports the filename at the blamed commit itself.
+    path = not parent and info.filename or nil,
+  })
   if not did_attach then
     return
   end
@@ -488,8 +492,12 @@ function M.blame(opts)
     return
   end
 
-  local lnum = nil
-  bcache:get_blame(lnum, opts)
+  local _, err = bcache:get_blame(nil, opts)
+  if err then
+    require('gitsigns.message').error('%s', err)
+    return
+  end
+
   local blame = assert(bcache.blame)
 
   -- Save position to align 'scrollbind'
@@ -525,7 +533,9 @@ function M.blame(opts)
 
   if vim.wo[win].winbar ~= '' and blm_wlo.winbar == '' then
     local name = api.nvim_buf_get_name(bufnr)
-    blm_wlo.winbar = vim.fn.fnamemodify(name, ':.')
+    local relative_name = vim.fn.fnamemodify(name, ':.')
+    -- Double '%' so the filename is displayed literally in the winbar.
+    blm_wlo.winbar = relative_name:gsub('%%', '%%%%')
   end
 
   blm_wlo.winfixbuf = true
