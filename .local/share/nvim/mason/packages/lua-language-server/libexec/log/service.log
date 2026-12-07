@@ -1,10 +1,10 @@
-[07:18:34.163][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:71]: Lua Lsp startup, root: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
-[07:18:34.163][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:72]: ROOT:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
-[07:18:34.163][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:73]: LOGPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log
-[07:18:34.163][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:74]: METAPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/meta
-[07:18:34.163][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:75]: VERSION:	3.18.2-dev
-[07:18:34.191][info] [#0:script/proto/proto.lua:260]: Listen Mode: stdio
-[07:18:34.191][info] [#0:script/service/service.lua:145]: 
+[12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:71]: Lua Lsp startup, root: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
+[12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:72]: ROOT:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec
+[12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:73]: LOGPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log
+[12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:74]: METAPATH:	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/meta
+[12:42:45.142][info] [#0:/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/main.lua:75]: VERSION:	3.18.2-dev
+[12:42:45.205][info] [#0:script/proto/proto.lua:260]: Listen Mode: stdio
+[12:42:45.205][info] [#0:script/service/service.lua:145]: 
 ========= Medical Examination Report =========
     --------------- Memory ---------------
         Total: 1.927 MB
@@ -26,7 +26,7 @@
         Holdon:   0
         Waiting:  0
 ==============================================
-[07:18:34.196][info] [#0:script/client.lua:657]: Client init	{
+[12:42:45.215][info] [#0:script/client.lua:657]: Client init	{
   capabilities = {
     general = {
       positionEncodings = { "utf-8", "utf-16", "utf-32" }
@@ -271,9 +271,9 @@
   },
   clientInfo = {
     name = "Neovim",
-    version = "0.12.5"
+    version = "0.12.6"
   },
-  processId = 17891,
+  processId = 21384,
   rootPath = "/home/gerald/dotfiles/.config/nvim",
   rootUri = "file:///home/gerald/dotfiles/.config/nvim",
   trace = "off",
@@ -283,7 +283,7 @@
       uri = "file:///home/gerald/dotfiles/.config/nvim"
     } }
 }
-[07:18:34.197][info] [#0:script/language.lua:137]: VSC language: nil
-[07:18:34.197][info] [#0:script/language.lua:138]: LS  language: en-us
-[07:18:34.197][info] [#0:script/workspace/workspace.lua:38]: Workspace init root: 	file:///home/gerald/dotfiles/.config/nvim
-[07:18:34.197][info] [#0:script/workspace/workspace.lua:42]: Log path: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log/file_home_gerald_dotfiles_.config_nvim.log
+[12:42:45.215][info] [#0:script/language.lua:137]: VSC language: nil
+[12:42:45.215][info] [#0:script/language.lua:138]: LS  language: en-us
+[12:42:45.215][info] [#0:script/workspace/workspace.lua:38]: Workspace init root: 	file:///home/gerald/dotfiles/.config/nvim
+[12:42:45.215][info] [#0:script/workspace/workspace.lua:42]: Log path: 	/home/gerald/dotfiles/.local/share/nvim/mason/packages/lua-language-server/libexec/log/file_home_gerald_dotfiles_.config_nvim.log
