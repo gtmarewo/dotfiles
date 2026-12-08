@@ -1,0 +1,67 @@
+name: CI tests
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'doc/*'
+      - 'docker/*'
+      - 'media/*'
+      - 'web/*'
+      - '*.md'
+  push:
+    paths-ignore:
+      - 'doc/*'
+      - 'docker/*'
+      - 'media/*'
+      - 'web/*'
+      - '*.md'
+
+env:
+  SHELL: bash
+
+jobs:
+  run-tests:
+    name: Test with ${{ matrix.editor }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - editor: neovim
+            myvim: nvim --clean --headless
+          - editor: vim
+            myvim: vim -T dumb --not-a-term -n
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+    steps:
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            moreutils \
+            texlive texlive-latex-extra texlive-extra-utils \
+            texlive-bibtex-extra libtext-bibtex-perl \
+            texlive-publishers \
+            latexmk \
+            libmodule-build-perl \
+            libconfig-autoconf-perl \
+            libextutils-libbuilder-perl
+
+      - name: Set up mise
+        uses: jdx/mise-action@v5.2.10
+        with:
+          tool_versions: |
+            neovim 0.12.4
+            vim 9.2
+
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Run tests
+        env:
+          MYVIM: ${{ matrix.myvim }}
+        working-directory: ./test
+        run: |
+          mise use ${{ matrix.editor }}
+          make -j1
